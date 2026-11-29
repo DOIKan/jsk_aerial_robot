@@ -14,9 +14,9 @@
 #ifndef SIMULATION
 namespace
 {
-uint16_t pwmToDshot(float pwm)
+uint16_t pwmToDshot(float pwm, float neutral_pwm)
 {
-  if(pwm <= 0.0f || fabs(pwm - IDLE_DUTY) < 1e-4f)
+  if(pwm <= 0.0f || fabs(pwm - neutral_pwm) < 1e-4f)
     return DSHOT_DISARM_THROTTLE;
 
 #if BIDIRECTIONAL
@@ -27,18 +27,18 @@ uint16_t pwmToDshot(float pwm)
 
   if(pwm <= 0.5f)
     return reverse_max;
-  if(pwm < IDLE_DUTY)
+  if(pwm < neutral_pwm)
     {
-      const float throttle = (IDLE_DUTY - pwm) / (IDLE_DUTY - 0.5f);
+      const float throttle = (neutral_pwm - pwm) / (neutral_pwm - 0.5f);
       return (uint16_t)(DSHOT_MIN_THROTTLE + throttle * (reverse_max - DSHOT_MIN_THROTTLE));
     }
   if(pwm >= MAX_PWM)
     return DSHOT_MAX_THROTTLE;
 
-  const float throttle = (pwm - IDLE_DUTY) / (MAX_PWM - IDLE_DUTY);
+  const float throttle = (pwm - neutral_pwm) / (MAX_PWM - neutral_pwm);
   return (uint16_t)(forward_min + throttle * (DSHOT_MAX_THROTTLE - forward_min));
 #else
-  if(pwm <= IDLE_DUTY)
+  if(pwm <= neutral_pwm)
     return DSHOT_DISARM_THROTTLE;
   if(pwm >= MAX_PWM)
     return DSHOT_MAX_THROTTLE;
@@ -190,7 +190,10 @@ void AttitudeController::baseInit()
   pwm_test_flag_ = false;
 
   // voltage
-  motor_info_.resize(0);
+  motor_info_.clear();
+  reverse_motor_info_.clear();
+  neutral_duty_ = IDLE_DUTY;
+  arming_duty_ = neutral_duty_;
   v_factor_ = 1;
   motor_ref_index_ = 0;
   voltage_update_last_time_ = 0;
@@ -260,7 +263,7 @@ void AttitudeController::pwmsControl(void)
       uint16_t motor_value[4] = { 0, 0, 0, 0 };
       for (int i = 0; i < 4; i++)
         {
-          motor_value[i] = pwmToDshot(target_pwm_[i]);
+          motor_value[i] = pwmToDshot(target_pwm_[i], neutral_duty_);
         }
 
       dshot_->write(motor_value, dshot_->is_telemetry_);
@@ -298,7 +301,7 @@ void AttitudeController::pwmsControl(void)
       for (int i = 0; i < DSHOT_MOTOR_COUNT; i++)
         {
           const int motor_index = i + DSHOT_MOTOR_COUNT;
-          motor_value[i] = pwmToDshot(target_pwm_[motor_index]);
+          motor_value[i] = pwmToDshot(target_pwm_[motor_index], neutral_duty_);
         }
 
       dshot2_->write(motor_value, false);
@@ -355,7 +358,7 @@ void AttitudeController::update(void)
       rot.to_euler(&angles.x, &angles.y, &angles.z);
 
       /* failsafe 3: too large tile angle */
-      if(min_thrust_ >= 0 && !force_landing_flag_  && (fabs(angles[X]) > MAX_TILT_ANGLE || fabs(angles[Y]) > MAX_TILT_ANGLE))
+      if(reverse_motor_info_.empty() && min_thrust_ >= 0 && !force_landing_flag_  && (fabs(angles[X]) > MAX_TILT_ANGLE || fabs(angles[Y]) > MAX_TILT_ANGLE))
         {
 #ifdef SIMULATION
           ROS_ERROR("failsafe: the roll pitch angles are too large, roll: %f (%f), pitch: %f (%f)",
@@ -486,7 +489,7 @@ void AttitudeController::reset(void)
   for(int i = 0; i < MAX_MOTOR_NUMBER; i++)
     {
       target_thrust_[i] = 0;
-      target_pwm_[i] = IDLE_DUTY;
+      target_pwm_[i] = neutral_duty_;
       pwm_test_value_[i] = IDLE_DUTY;
 
       base_thrust_term_[i] = 0;
@@ -531,7 +534,7 @@ void AttitudeController::fourAxisCommandCallback( const spinal::FourAxisCommand 
 
 
   /* failsafe: if the pitch and roll angle is too big, start force landing */
-  if(min_thrust_ >= 0 && (fabs(cmd_msg.angles[0]) > MAX_TILT_ANGLE || fabs(cmd_msg.angles[1]) > MAX_TILT_ANGLE))
+  if(reverse_motor_info_.empty() && min_thrust_ >= 0 && (fabs(cmd_msg.angles[0]) > MAX_TILT_ANGLE || fabs(cmd_msg.angles[1]) > MAX_TILT_ANGLE))
     {
       setForceLandingFlag(true);
 #ifdef SIMULATION
@@ -568,7 +571,6 @@ void AttitudeController::fourAxisCommandCallback( const spinal::FourAxisCommand 
       float avg_cur = total_cur / motor_number_;
       if(fabs(average_thrust) > fabs(avg_cur)) return;
     }
-
 
 #ifndef SIMULATION
   /* mutex to protect the completion of following update  */
@@ -611,7 +613,8 @@ void AttitudeController::pwmInfoCallback( const spinal::PwmInfo &info_msg)
   max_duty_ = info_msg.max_pwm;
   pwm_conversion_mode_ = info_msg.pwm_conversion_mode;
 
-  min_thrust_ = info_msg.min_thrust; // make a variant min_duty_
+  min_thrust_ = info_msg.min_thrust;
+  const float configured_neutral = info_msg.neutral_pwm;
 
   motor_info_.resize(0);
 
@@ -624,8 +627,51 @@ void AttitudeController::pwmInfoCallback( const spinal::PwmInfo &info_msg)
         motor_info_.push_back(info_msg.motor_info[i]);
       }
 
+  reverse_motor_info_.clear();
 #ifdef SIMULATION
-  if(sim_voltage_== 0) sim_voltage_ = motor_info_[0].voltage;
+  reverse_motor_info_ = info_msg.reverse_motor_info;
+#else
+  for(size_t i = 0; i < info_msg.reverse_motor_info_length; ++i)
+    reverse_motor_info_.push_back(info_msg.reverse_motor_info[i]);
+#endif
+  const bool bidirectional = !reverse_motor_info_.empty() || configured_neutral != min_duty_;
+  bool motor_info_valid = !motor_info_.empty() && max_duty_ > min_duty_;
+  if(bidirectional)
+    {
+      motor_info_valid = motor_info_valid &&
+        reverse_motor_info_.size() == motor_info_.size() &&
+        min_duty_ >= 0.5f && min_duty_ < configured_neutral &&
+        configured_neutral < max_duty_ && max_duty_ <= 1.0f;
+      const bool positive_below_neutral = motor_info_valid && motor_info_.front().max_thrust < 0.0f;
+      const float direction = positive_below_neutral ? 1.0f : -1.0f;
+      for(size_t i = 0; motor_info_valid && i < motor_info_.size(); ++i)
+        {
+          const auto& high = motor_info_[i];
+          const auto& low = reverse_motor_info_[i];
+          motor_info_valid = high.voltage > 0.0f &&
+            fabsf(high.voltage - low.voltage) < 1.0e-3f &&
+            direction * low.max_thrust > 0.0f &&
+            direction * high.max_thrust < 0.0f;
+        }
+    }
+  neutral_duty_ = bidirectional && motor_info_valid ? configured_neutral : IDLE_DUTY;
+  arming_duty_ = neutral_duty_;
+  if(bidirectional && motor_info_valid && std::isfinite(info_msg.arming_duty) &&
+     info_msg.arming_duty >= min_duty_ && info_msg.arming_duty <= max_duty_ &&
+     fabsf(info_msg.arming_duty - neutral_duty_) <= 0.02f)
+    arming_duty_ = info_msg.arming_duty;
+  if(!motor_info_valid)
+    {
+      motor_info_.clear();
+      reverse_motor_info_.clear();
+      reset();
+    }
+  motor_ref_index_ = 0;
+  v_factor_ = 1.0f;
+  voltage_update_last_time_ = HAL_GetTick() - 501;
+
+#ifdef SIMULATION
+  if(sim_voltage_ == 0 && !motor_info_.empty()) sim_voltage_ = motor_info_[0].voltage;
 #endif
 
 #ifndef SIMULATION
@@ -924,8 +970,43 @@ void AttitudeController::offsetRotCallback(const spinal::DesireCoord& msg)
 bool AttitudeController::activated()
 {
   /* uav model check and motor property */
-  if(motor_number_ > 0 && uav_model_ >= spinal::UavInfo::DRONE && max_duty_ > min_duty_) return true;
+  if(motor_number_ > 0 && uav_model_ >= spinal::UavInfo::DRONE && !motor_info_.empty() && max_duty_ > min_duty_) return true;
   else return false;
+}
+
+float AttitudeController::bidirectionalPwm(float thrust) const
+{
+  if(!std::isfinite(thrust) || fabsf(thrust) < 1.0e-4f) return neutral_duty_;
+
+  const bool positive_below_neutral = motor_info_[motor_ref_index_].max_thrust < 0.0f;
+  const bool low_pwm = (thrust > 0.0f) == positive_below_neutral;
+  const auto& reference = (low_pwm ? reverse_motor_info_ : motor_info_)[motor_ref_index_];
+  const float demand = std::min(fabsf(v_factor_ * thrust / rotor_devider_),
+                                fabsf(reference.max_thrust));
+  const float endpoint = low_pwm ? min_duty_ : max_duty_;
+  const auto& coefficient = reference.polynominal;
+  if(pwm_conversion_mode_ != spinal::MotorInfo::POLYNOMINAL_MODE &&
+     pwm_conversion_mode_ != spinal::MotorInfo::SQRT_MODE) return neutral_duty_;
+
+  // Bidirectional calibration stores signed thrust as a quadratic of PWM
+  // percent on each side of neutral. Mode 0 also accepts this format.
+  const auto magnitude = [&](float pwm)
+    {
+      const float percent = 100.0f * pwm;
+      return copysignf(1.0f, reference.max_thrust) *
+        ((0.1f * coefficient[2] * percent + 0.1f * coefficient[1]) * percent +
+         coefficient[0]);
+    };
+  if(!(magnitude(endpoint) > magnitude(neutral_duty_))) return neutral_duty_;
+  float near = neutral_duty_;
+  float far = endpoint;
+  for(int i = 0; i < 14; ++i)
+    {
+      const float midpoint = 0.5f * (near + far);
+      if(magnitude(midpoint) < demand) near = midpoint;
+      else far = midpoint;
+    }
+  return 0.5f * (near + far);
 }
 
 void AttitudeController::pwmConversion()
@@ -977,7 +1058,18 @@ void AttitudeController::pwmConversion()
       return;
     }
 
-  if(motor_info_.size() == 0) return;
+  if(motor_info_.empty()) return;
+  const bool bidirectional = !reverse_motor_info_.empty();
+  if(bidirectional && (!start_control_flag_ || !failsafe_))
+    {
+      const float duty = start_control_flag_ ? arming_duty_ : neutral_duty_;
+      for(int i = 0; i < motor_number_ / rotor_coef_; ++i)
+        {
+          target_pwm_[i] = duty;
+          pwms_msg_.motor_value[i] = static_cast<uint16_t>(duty * 2000);
+        }
+      return;
+    }
 
   /* update the factor regarding the robot voltage */
   if(HAL_GetTick() - voltage_update_last_time_ > 500) //[500ms = 0.5s]
@@ -987,6 +1079,9 @@ void AttitudeController::pwmConversion()
 #else
       float voltage = bat_->getVoltage();
 #endif
+
+      if(!std::isfinite(voltage) || voltage <= 0.0f)
+        voltage = motor_info_[motor_ref_index_].voltage;
 
       /* find the best reference voltage */
       float min_voltage_diff = 1e6;
@@ -1020,7 +1115,8 @@ void AttitudeController::pwmConversion()
           }
         }
 
-      if(min_thrust_ != 0) min_duty_ = convert(min_thrust_);
+      if(!bidirectional && min_thrust_ > 0.0f)
+        min_duty_ = convert(min_thrust_);
 
       voltage_update_last_time_ = HAL_GetTick();
     }
@@ -1029,7 +1125,15 @@ void AttitudeController::pwmConversion()
   /* get the decreasing rate for the thrust to avoid the divergence because of the pwm saturation */
   float base_thrust_decreasing_rate = 0;
   float yaw_decreasing_rate = 0;
-  float thrust_limit = motor_info_[motor_ref_index_].max_thrust / v_factor_;
+  const float primary_max_thrust = motor_info_[motor_ref_index_].max_thrust;
+  float upper_thrust_limit = primary_max_thrust / v_factor_;
+  float lower_thrust_limit = min_thrust_;
+  if(bidirectional)
+    {
+      const float reverse_max_thrust = reverse_motor_info_[motor_ref_index_].max_thrust;
+      upper_thrust_limit = std::max(primary_max_thrust, reverse_max_thrust) / v_factor_;
+      lower_thrust_limit = std::min(primary_max_thrust, reverse_max_thrust) / v_factor_;
+    }
 
   /* check saturation level 2: z control saturation */
   float max_thrust = 0;
@@ -1066,7 +1170,7 @@ void AttitudeController::pwmConversion()
     }
   if(start_control_flag_)
     {
-      float residual_term = thrust_limit - max_thrust / rotor_devider_;
+      float residual_term = upper_thrust_limit - max_thrust / rotor_devider_;
 
       if(residual_term < 0 && base_thrust_term_[max_thrust_index] > 0)
         {
@@ -1076,9 +1180,9 @@ void AttitudeController::pwmConversion()
       else
         {
           bool neg_saturated = false;
-          if(min_thrust_ < 0)
+          if(lower_thrust_limit < 0)
             {
-              float residual_term_neg = min_thrust_actual / rotor_devider_ - min_thrust_;
+              float residual_term_neg = min_thrust_actual / rotor_devider_ - lower_thrust_limit;
               if(residual_term_neg < 0 && base_thrust_term_[min_thrust_actual_index] < 0)
                 {
                   base_thrust_decreasing_rate = residual_term_neg / (fabs(base_thrust_term_[min_thrust_actual_index]) / rotor_devider_);
@@ -1121,8 +1225,8 @@ void AttitudeController::pwmConversion()
                     }
                 }
 
-              float residual_term_max =  thrust_limit - max_thrust / rotor_devider_;
-              float residual_term_min =  min_thrust / rotor_devider_ - min_thrust_;
+              float residual_term_max =  upper_thrust_limit - max_thrust / rotor_devider_;
+              float residual_term_min =  min_thrust / rotor_devider_ - lower_thrust_limit;
               int thrust_index = 0;
               if (residual_term_min < residual_term_max)
                 {
@@ -1187,7 +1291,7 @@ void AttitudeController::pwmConversion()
                 f_i.z = target_thrust_[i*2+1];
                 float gimbal_candidate = atan2f(-f_i.x, f_i.z);
                 target_thrust_[i] = ap::pythagorous2(f_i.x,f_i.z);
-                if(min_thrust_ < 0)
+                if(lower_thrust_limit < 0)
                   {
                     const float half_pi = 1.57079632679f;
                     const float pi = 3.14159265359f;
@@ -1212,7 +1316,7 @@ void AttitudeController::pwmConversion()
               break;
             }
 
-          target_pwm_[i] = convert(target_thrust_[i]);
+          target_pwm_[i] = bidirectional ? bidirectionalPwm(target_thrust_[i]) : convert(target_thrust_[i]);
 
           /* constraint */
           if(target_pwm_[i] < min_duty_) target_pwm_[i]  = min_duty_;

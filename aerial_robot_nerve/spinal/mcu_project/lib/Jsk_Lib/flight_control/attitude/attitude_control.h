@@ -224,7 +224,10 @@ private:
   float force_landing_thrust_;
   int8_t rotor_devider_;
   int8_t pwm_conversion_mode_;
-  std::vector<spinal::MotorInfo> motor_info_;
+  std::vector<spinal::MotorInfo> motor_info_, reverse_motor_info_;
+  float neutral_duty_;
+  float arming_duty_;
+  float bidirectionalPwm(float thrust) const;
   uint8_t motor_ref_index_;
   float v_factor_;
   uint32_t voltage_update_last_time_;

@@ -4,3 +4,6 @@ float32 min_thrust # if min_thrust > 0, then the min_pwm is recalculated with mi
 float32 force_landing_thrust
 uint8 pwm_conversion_mode
 spinal/MotorInfo[] motor_info
+float32 neutral_pwm
+float32 arming_duty
+spinal/MotorInfo[] reverse_motor_info

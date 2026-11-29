@@ -87,27 +87,30 @@ namespace aerial_robot_control
       getParam<double>(motor_nh, "m_f_rate", m_f_rate_, 0.0);
       getParam<int>(motor_nh, "pwm_conversion_mode", pwm_conversion_mode_, -1);
 
-      int vel_ref_num;
-      getParam<int>(motor_nh, "vel_ref_num", vel_ref_num, 0);
-      motor_info_.resize(vel_ref_num);
-      for(int i = 0; i < vel_ref_num; i++)
-        {
-          std::stringstream ss;
-          ss << i + 1;
-          double val;
-          ros::NodeHandle nh(motor_nh, "ref" + ss.str());
-          getParam<double>(nh, "voltage", val, 0);
-          motor_info_[i].voltage = val;
-          nh.param("max_thrust", val, 0.0);
-          motor_info_[i].max_thrust = val;
+      getParam<double>(motor_nh, "neutral_pwm", neutral_pwm_, min_pwm_);
+      getParam<double>(motor_nh, "arming_duty", arming_duty_, neutral_pwm_);
+      loadMotorReferences(motor_nh, motor_info_);
+      loadMotorReferences(ros::NodeHandle(motor_nh, "reverse"), reverse_motor_info_);
+    }
 
-          /* hardcode: up to 4 dimension */
-          for(int j = 0; j < 5; j++)
+    void loadMotorReferences(const ros::NodeHandle& motor_nh, std::vector<spinal::MotorInfo>& references)
+    {
+      int count;
+      getParam<int>(motor_nh, "vel_ref_num", count, 0);
+      references.resize(count > 0 ? count : 0);
+      for(size_t i = 0; i < references.size(); ++i)
+        {
+          ros::NodeHandle ref(motor_nh, "ref" + std::to_string(i + 1));
+          auto& info = references[i];
+          double value;
+          getParam<double>(ref, "voltage", value, 0.0);
+          info.voltage = value;
+          ref.param("max_thrust", value, 0.0);
+          info.max_thrust = value;
+          for(size_t j = 0; j < info.polynominal.size(); ++j)
             {
-              std::stringstream ss2;
-              ss2 << j;
-              getParam<double>(nh, "polynominal" + ss2.str(), val, 0);
-              motor_info_[i].polynominal[j] = val;
+              getParam<double>(ref, "polynominal" + std::to_string(j), value, 0.0);
+              info.polynominal[j] = value;
             }
         }
     }
@@ -147,9 +150,10 @@ namespace aerial_robot_control
           motor_info_msg.min_thrust = min_thrust_;
           motor_info_msg.force_landing_thrust = force_landing_thrust_;
           motor_info_msg.pwm_conversion_mode = pwm_conversion_mode_;
-          motor_info_msg.motor_info.resize(0);
-          for(int i = 0; i < motor_info_.size(); i++)
-            motor_info_msg.motor_info.push_back(motor_info_[i]);
+          motor_info_msg.neutral_pwm = neutral_pwm_;
+          motor_info_msg.arming_duty = arming_duty_;
+          motor_info_msg.motor_info = motor_info_;
+          motor_info_msg.reverse_motor_info = reverse_motor_info_;
           motor_info_pub_.publish(motor_info_msg);
 
           spinal::UavInfo uav_info_msg;
@@ -188,7 +192,9 @@ namespace aerial_robot_control
     double m_f_rate_;
     double max_pwm_, min_pwm_;
     double min_thrust_;
-    std::vector<spinal::MotorInfo> motor_info_;
+    double neutral_pwm_;
+    double arming_duty_;
+    std::vector<spinal::MotorInfo> motor_info_, reverse_motor_info_;
 
     double force_landing_thrust_; //pwm
     int pwm_conversion_mode_;
