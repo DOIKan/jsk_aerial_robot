@@ -48,7 +48,7 @@
     <rosparam file="$(arg config_dir)/$(arg onboards_model)/RobotModel.yaml" command="load" />
 
     ###########  Motor Config  ###########
-    <rosparam file="$(arg config_dir)/$(arg onboards_model)/MotorInfo.yaml" command="load" />
+    <rosparam file="$(arg config_dir)/$(arg onboards_model)/MotorInfoBi.yaml" command="load" />
 
     ###########  Servo Config  ###########
     <rosparam file="$(arg config_dir)/$(arg onboards_model)/Servo.yaml" command="load" />
