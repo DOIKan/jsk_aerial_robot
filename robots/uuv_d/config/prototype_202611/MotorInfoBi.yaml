@@ -1,0 +1,40 @@
+motor_info:
+  # Bidirectional ESC command range. PWM=0.75 is the zero-thrust command.
+  min_pwm: 0.5
+  neutral_pwm: 0.75
+  #arming_duty: 0.77  # Absolute duty while armed and waiting for the first command.
+  max_pwm: 0.975
+  force_landing_thrust: 0.0
+  pwm_conversion_mode: 1 # Spinal inverts the bidirectional thrust curves.
+  m_f_rate: 0.01
+  vel_ref_num: 1
+
+  #ref1:
+    #voltage: 21.2
+    #max_thrust: -4.478729282
+    #polynominal2: -0.043050962 # = -0.0043050962 x2 + 0.5310953554 x - 15.9407056717
+    #polynominal1: 5.310953554
+    #polynominal0: -15.9407056717
+  ref1:
+    voltage: 16
+    max_thrust: -14.214
+    polynominal2: -0.083 # y = -0.0051218937 x2 + 0.6461958986 x - 19.9517135356
+    polynominal1: 8.612
+    polynominal0: -17.245
+  
+
+  # PWM < 0.75 uses this independently measured low-PWM (positive-thrust)
+  # branch.  The namespace is called "reverse" for compatibility with the
+  # existing MotorInfo file format; max_thrust is signed on each branch.
+  reverse:
+    m_f_rate: 0.03
+    vel_ref_num: 1
+    ref1:
+      voltage: 16
+      max_thrust: 8.8039
+      polynominal2: 0.043 # = 0.0083500613 x2 - 1.4931187117 x + 65.0663776343
+      polynominal1: -9.081
+      polynominal0: 43.78
+    
+
+  speed_rate: 10.0

@@ -1,0 +1,49 @@
+# Controller feedforward parameters for prototype_202611. The controller uses
+# only base_link. bringup.launch loads this file when
+# external_wrench_feedforward:=true.
+environment:
+  buoyancy:
+    per_link_enabled: true
+    submerged_ratio: 1.0
+    links:
+      base_link:
+        volume: 0.0069  # m^3; vehicle displacement estimate for non-simulation use
+        cob: [0.0000050128636417574, 0.0, 0.025]  # base_link frame; initial estimate
+
+  hydrodynamics:
+    enabled: true
+    controller_compensation_enabled: true
+    current_velocity_world: [0.0, 0.0, 0.0]
+    links:
+      base_link:
+        # [u, v, w, p, q, r] in the base_link frame.
+        # Start with passive diagonal drag; added mass is not yet validated.
+        added_mass:
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+        quadratic_drag:
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+          - [0, 0, 0, 0, 0, 0]
+        # Original coupled candidates are retained for later validation.
+        unvalidated_quadratic_drag:
+          - [24.8, 0, 0, 0, 0, 0]
+          - [0, 24.6, 0, 0, 0, 0.04]
+          - [0, 0, 22.1, 0, 0, 0]
+          - [0, 0, 0, 0.15, 0, 0]
+          - [0, 0, 0, 0, 0.16, 0]
+          - [0, 0, 0, 0, 0, 0.052]
+        unvalidated_added_mass:
+          - [8.6, 0, 0, 0, 1.84, 2.27]
+          - [0, 8.9, 0, 1.92, 0, 2.27]
+          - [0, 0, 5.46, 1.38, 0, 0]
+          - [0, 0, 1.37, 0.884, 0, 0]
+          - [0, 0, 1.35, 0.35, 8.42, 0]
+          - [0, 0, 0, 4.86, 0.486, 1.162]

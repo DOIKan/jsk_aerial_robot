@@ -1,0 +1,9 @@
+# Gazebo startup uses near-neutral buoyancy so the unarmed robot stays near
+# spawn_z while keyboard_command sends the separate arm and takeoff commands.
+# URDF mass at startup: approximately 7.03395 kg including base_link and attachments.
+# empty_underwater.world uses 9.8 m/s^2, while buoyancy uses 9.80665 m/s^2.
+environment:
+  buoyancy:
+    links:
+      base_link:
+        volume: 0.00692918  # m^3 at rho_water = 1000 kg/m^3

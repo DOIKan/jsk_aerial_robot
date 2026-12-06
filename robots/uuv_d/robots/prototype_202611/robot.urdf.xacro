@@ -1,0 +1,268 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="proto_type">
+  <baselink name="fc" />
+  <thrust_link name="thrust" />
+  <m_f_rate value="0.02" />
+  <xacro:property name="max_force" value="20.0" />
+  <xacro:property name="min_force" value="-20.0" />
+  <xacro:macro name="thrust_link" params="name">
+    <link name="${name}">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.0091"/>
+        <inertia
+            ixx="0.00000807" ixy="0.0" ixz="0.0"
+            iyy="0.00000807" iyz="0.0"
+            izz="0.00001612"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+  <link name="root">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="0.00001"/>
+      <inertia
+          ixx="0.000001" ixy="0.0" ixz="0.0"
+          iyy="0.000001" iyz="0.0"
+          izz="0.000002"/>
+    </inertial>
+  </link>
+  <joint name="root_joint" type="fixed">
+    <parent link="root"/>
+    <child link="base_link"/>
+    <origin rpy="1.5708 0 0" xyz="0 0 0"/>
+    <axis xyz="0 0 1"/>
+  </joint>
+  <link name="base_link">
+    <inertial>
+      <origin xyz="-0.00013 0.00103 0.00602" rpy="0 0 0" />
+      <mass value="6.9611485487296" />
+      <inertia ixx="0.1596771849" ixy="-0.000112459" ixz="8.47962E-05" iyy="0.082268457" iyz="-0.0000752085" izz="0.149685505348215" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://uuv_d/urdf/mesh/prototype_202611/meshes/base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://uuv_d/urdf/mesh/prototype_202611/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <xacro:thrust_link name="thrust1"/>
+  <xacro:thrust_link name="thrust2"/>
+  <xacro:thrust_link name="thrust3"/>
+  <xacro:thrust_link name="thrust4"/>
+  <xacro:thrust_link name="thrust5"/>
+  <xacro:thrust_link name="thrust6"/>
+  <xacro:thrust_link name="thrust7"/>
+  <xacro:thrust_link name="thrust8"/>
+  <link name="fc"/>
+  <joint
+    name="rotor1"
+    type="continuous">
+    <origin
+      xyz="0.11833 0.17949 0.11833"
+      rpy="2.0944 0 -2.5261" />
+    <parent
+      link="base_link" />
+    <child
+      link="thrust1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-20"
+      upper="20"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <joint
+    name="rotor2"
+    type="continuous">
+    <origin
+      xyz="0.10994 0.18256 -0.12236"
+      rpy="0.8707 0 -2.6942" />
+    <parent
+      link="base_link" />
+    <child
+      link="thrust2" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-20"
+      upper="20"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <joint
+    name="rotor3"
+    type="continuous">
+    <origin
+      xyz="-0.11833 0.17949 -0.11833"
+      rpy="1.0472 0 2.5261" />
+    <parent
+      link="base_link" />
+    <child
+      link="thrust3" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-20"
+      upper="20"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <joint
+    name="rotor4"
+    type="continuous">
+    <origin
+      xyz="-0.11833 0.17949 0.11833"
+      rpy="2.0944 0 2.5261" />
+    <parent
+      link="base_link" />1
+    <child
+      link="thrust4" />
+    <axis
+      xyz="0 0 -1" />
+    <limit
+      lower="-20"
+      upper="20"
+      effort="0"
+      velocity="0" />
+  </joint>
+ <joint name="rotor5" type="continuous">
+    <origin xyz="0.11833 -0.17949 -0.11833" rpy="1.0472 0 -0.61548" />
+    <parent link="base_link" />
+    <child link="thrust5" />
+    <axis xyz="0 0 1" />
+    <limit lower="-20" upper="20" effort="0" velocity="0" />
+  </joint>
+    <joint name="rotor6" type="continuous">
+    <origin xyz="-0.11833 -0.17949 -0.11833" rpy="1.0472 0 0.61548" />
+    <parent link="base_link" />
+    <child link="thrust6" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-20" upper="20" effort="0" velocity="0" />
+  </joint>
+   <joint name="rotor7" type="continuous">
+    <origin xyz="-0.11833 -0.17949 0.11833" rpy="2.0944 0 0.61548" />
+    <parent link="base_link" />
+    <child link="thrust7" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-20" upper="20" effort="0" velocity="0" />
+  </joint>
+    <joint name="rotor8" type="continuous">
+    <origin xyz="0.11833 -0.17949 0.11833" rpy="2.0944 0 -0.61548" />
+    <parent link="base_link" />
+    <child link="thrust8" />
+    <axis xyz="0 0 -1" />
+    <limit lower="-20" upper="20" effort="0" velocity="0" />
+  </joint>
+   
+  <joint
+    name="fc"
+    type="fixed">
+    <origin
+      xyz="0.0078688 0.056686 0.007546"
+      rpy="0 0 0" />
+    <parent
+      link="base_link" />
+    <child
+      link="fc" />
+    <axis
+      xyz="0 0 0" />
+  </joint>
+
+
+
+  <transmission name="rotor_tran1">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor1">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor1">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran2">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor2">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor2">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran3">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor3">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor3">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran4">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor4">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor4">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran5">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor5">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor5">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran6">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor6">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor6">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran7">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor7">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor7">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+  <transmission name="rotor_tran8">
+    <type>transmission_interface/SimpleTransmission</type>
+    <joint name="rotor8">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+    </joint>
+    <actuator name="rotor8">
+      <hardwareInterface>RotorInterface</hardwareInterface>
+      <mechanicalReduction>1</mechanicalReduction>
+    </actuator>
+  </transmission>
+    <material name="__unnamed_material_1">
+    <color rgba="0.75294118 0.75294118 0.75294118 1.        "/>
+  </material>
+
+</robot>

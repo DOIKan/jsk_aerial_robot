@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.1-27-gf2f4cff-dirty  Build Version: 1.6.9784.31600
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot name="prototype_202614">
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <mass value="0" />
+      <inertia ixx="0" ixy="0" ixz="0" iyy="0" iyz="0" izz="0" />
+    </inertial>
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://prototype_202614/meshes/base_link.STL" />
+      </geometry>
+      <material name="">
+        <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://prototype_202614/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link name="thrust1" />
+  <joint name="rotor1" type="continuous">
+    <origin xyz="0.11833 0.17949 0.11833" rpy="-2.0944 0 0.61548" />
+    <parent link="base_link" />
+    <child link="thrust1" />
+    <axis xyz="0 0 1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust2" />
+  <joint name="rotor2" type="continuous">
+    <origin xyz="0.10994 0.18256 -0.12236" rpy="-0.87068 0 0.44735" />
+    <parent link="base_link" />
+    <child link="thrust2" />
+    <axis xyz="0 0 -1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust3" />
+  <joint name="rotor3" type="continuous">
+    <origin xyz="-0.11833 0.17949 -0.11833" rpy="-1.0472 0 -0.61548" />
+    <parent link="base_link" />
+    <child link="thrust3" />
+    <axis xyz="0 0 1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust4" />
+  <joint name="rotor4" type="continuous">
+    <origin xyz="-0.11833 0.17949 0.11833" rpy="-2.0944 0 -0.61548" />
+    <parent link="base_link" />
+    <child link="thrust4" />
+    <axis xyz="0 0 -1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust5" />
+  <joint name="rotor5" type="continuous">
+    <origin xyz="0.11833 -0.17949 -0.11833" rpy="-1.0472 0 2.5261" />
+    <parent link="base_link" />
+    <child link="thrust5" />
+    <axis xyz="0 0 1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust6" />
+  <joint name="rotor6" type="continuous">
+    <origin xyz="-0.11833 -0.17949 -0.11833" rpy="-1.0472 0 -2.5261" />
+    <parent link="base_link" />
+    <child link="thrust6" />
+    <axis xyz="0 0 -1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust7" />
+  <joint name="rotor7" type="continuous">
+    <origin xyz="-0.11833 -0.17949 0.11833" rpy="-2.0944 0 -2.5261" />
+    <parent link="base_link" />
+    <child link="thrust7" />
+    <axis xyz="0 0 1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="thrust8" />
+  <joint name="rotor8" type="continuous">
+    <origin xyz="0.11833 -0.17949 0.11833" rpy="-2.0944 0 2.5261" />
+    <parent link="base_link" />
+    <child link="thrust8" />
+    <axis xyz="0 0 -1" />
+    <limit lower="20" upper="-20" effort="0" velocity="0" />
+  </joint>
+  <link name="fc" />
+  <joint name="fc" type="fixed">
+    <origin xyz="0.0078688 0.056686 0.007546" rpy="0 0 0" />
+    <parent link="base_link" />
+    <child link="fc" />
+    <axis xyz="0 0 0" />
+  </joint>
+</robot>

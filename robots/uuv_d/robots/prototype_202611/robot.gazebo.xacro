@@ -1,0 +1,69 @@
+<?xml version="1.0"?>
+<robot
+    xmlns:xacro="http://www.ros.org/wiki/xacro" name="uuv_d" >
+
+  <xacro:arg name="robot_name" default="uuv_d" />
+  <xacro:arg name="external_wrench_feedforward" default="false" />
+
+  <!-- robot urdf -->
+  <xacro:include filename="$(find uuv_d)/robots/prototype_202611/robot.urdf.xacro" />
+
+  <!-- gazebo plugin for default controller and sensors -->
+  <xacro:include filename="$(find aerial_robot_simulation)/xacro/spinal.gazebo.xacro" />
+  <xacro:include filename="$(find uuv_d)/robots/3_link/spinal.gazebo.xacro" />
+  <xacro:if value="$(arg external_wrench_feedforward)">
+    <xacro:gazebo_spinal_3_link robot_name="$(arg robot_name)" mag_frame="fc" gps_frame="fc"/>
+  </xacro:if>
+  <xacro:unless value="$(arg external_wrench_feedforward)">
+    <xacro:gazebo_spinal robot_name="$(arg robot_name)" gps_frame="fc"/>
+  </xacro:unless>
+
+  <xacro:macro name="gazebo_link_color" params="link rgba emissive">
+    <gazebo reference="${link}">
+      <ambient>${rgba}</ambient>
+      <diffuse>${rgba}</diffuse>
+      <specular>0.75 1.0 0.2 1.0</specular>
+      <emissive>${emissive}</emissive>
+    </gazebo>
+  </xacro:macro>
+
+  <gazebo reference="root_joint">
+    <disableFixedJointLumping>true</disableFixedJointLumping>
+  </gazebo>
+
+  <xacro:unless value="$(arg external_wrench_feedforward)">
+    <gazebo>
+      <plugin name="uuv_plugin" filename="libuuv_underwater_object_ros_plugin.so">
+      <fluid_density>1000</fluid_density>
+      <flow_velocity_topic>/hydrodynamics/current_velocity</flow_velocity_topic>
+      <debug>1</debug>
+      <link name="base_link">
+        <neutrally_buoyant>0</neutrally_buoyant>
+        <!-- todo: adjust the volume according to the real robot -->
+        <volume>0.0068</volume> 
+        <scaling_volume>1.0</scaling_volume>
+        <box>
+          <width>0.28</width>
+          <length>0.28</length>
+          <height>0.072</height>
+        </box>
+        <center_of_buoyancy>5.0128636417574e-06 -0.0 0.0255</center_of_buoyancy>
+        <hydrodynamic_model>
+          <type>fossen</type>
+          <added_mass>
+            0 0 0 0 0 0
+            0 0 0 0 0 0
+            0 0 0 0 0 0
+            0 0 0 0 0 0
+            0 0 0 0 0 0
+            0 0 0 0 0 0
+          </added_mass>
+          <linear_damping> -1.0 -1.0 -1.0 -0.01 -0.01 -0.01</linear_damping>
+          <quadratic_damping>-10.0 -10.0 -10.0 -0.02 -0.02 -0.02</quadratic_damping>
+        </hydrodynamic_model>
+      </link>
+      </plugin>
+    </gazebo>
+  </xacro:unless>
+
+</robot>
